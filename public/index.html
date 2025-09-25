@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Doctor & Patient — Video Appointment</title>
+  <style>
+    :root{--accent:#3b82f6;--muted:#6b7280;--card:#ffffff}
+    *{box-sizing:border-box}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;margin:0;background:#f3f4f6;color:#111}
+    header{background:linear-gradient(90deg,#0ea5e9, #6366f1);color:white;padding:18px 20px}
+    .container{max-width:1100px;margin:20px auto;padding:0 16px}
+    .grid{display:grid;gap:16px}
+    .cols-3{grid-template-columns:360px 1fr 320px}
+    .card{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 6px 18px rgba(15,23,42,0.06)}
+    .search{display:flex;gap:8px}
+    input,select,button,textarea{font:inherit;padding:10px;border-radius:8px;border:1px solid #e5e7eb}
+    input:focus,select:focus,textarea:focus{outline:2px solid rgba(59,130,246,0.15);border-color:rgba(59,130,246,0.3)}
+    button{background:var(--accent);color:white;border:none;cursor:pointer}
+    .list{display:flex;flex-direction:column;gap:10px}
+    .doctor{display:flex;gap:12px;align-items:center}
+    .avatar{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#fde68a,#fb7185);display:flex;align-items:center;justify-content:center;color:#111;font-weight:700}
+    .meta{flex:1}
+    .small{font-size:13px;color:var(--muted)}
+    label.small{display:block;margin-bottom:6px;font-weight:600}
+    .actions{display:flex;gap:8px}
+    footer{padding:24px;text-align:center;color:var(--muted)}
+    @media(max-width:1000px){.cols-3{grid-template-columns:1fr}.container{padding:0 12px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container" style="display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <h1 style="margin:0;font-size:20px;">Doctor & Patient — Appointment Demo</h1>
+        <div class="small">Simple interface for searching doctors, booking appointments and starting a call</div>
+      </div>
+      <div>
+        <button id="myAppointmentsBtn" style="background:rgba(255,255,255,0.15);">My Appointments</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    
+    <div id="videoCallContainer" class="card" style="display:none; grid-column: 1 / -1; padding: 20px;">
+        <h3 id="callStatus">Video Call: Connecting...</h3>
+        <div style="display:flex; gap: 20px;">
+            <div style="flex:1;">
+                <label class="small">My Video (Local)</label>
+                <video id="localVideo" autoplay muted playsinline style="width: 100%; height: auto; background: #000; border-radius: 8px;"></video>
+            </div>
+            <div style="flex:1;">
+                <label class="small">Doctor's Video (Remote)</label>
+                <video id="remoteVideo" autoplay playsinline style="width: 100%; height: auto; background: #000; border-radius: 8px;"></video>
+            </div>
+        </div>
+        <div style="margin-top: 15px; text-align: center;">
+            <button id="hangupBtn" style="background:#dc2626; padding: 10px 20px;">End Call</button>
+        </div>
+    </div>
+
+    <section class="grid cols-3">
+
+      <aside class="card">
+        <div style="margin-bottom:12px">
+          <label class="small">Search doctors</label>
+          <div class="search">
+            <input id="searchInput" placeholder="Search by name, specialty or hospital" />
+            <button id="searchBtn">Search</button>
+          </div>
+        </div>
+
+        <div style="margin-top:10px">
+          <label class="small">Specialty</label>
+          <select id="specialtySelect">
+            <option value="">All specialties</option>
+            <option>General Physician</option>
+            <option>Cardiologist</option>
+            <option>Dermatologist</option>
+            <option>Psychiatrist</option>
+            <option>ENT</option>
+            <option>Gynecologist</option>
+          </select>
+        </div>
+        
+        <div style="margin-top:12px">
+            <label class="small">Location (city)</label>
+            <input id="locationInput" placeholder="e.g., Pune" />
+        </div>
+        
+        <div style="margin-top:12px">
+            <label class="small">Sort by</label>
+            <select id="sortSelect">
+                <option>Top rated</option>
+                <option>Price (Low to High)</option>
+                <option>Price (High to Low)</option>
+            </select>
+        </div>
+
+        <p class="small" style="margin-top:20px; color:#f97316;">
+            Quick tips: use a secure (https) link when starting calls. 
+            For local testing use a tunnel (ngrok/localtunnel).
+        </p>
+
+      </aside>
+
+      <div class="card">
+          <h3 style="margin-top:0;">Available doctors</h3>
+          <div style="font-size:14px;color:var(--muted);margin-bottom:15px;">Showing 3 results</div>
+
+          <div class="list">
+              <div class="doctor card" style="padding:10px; border:1px solid #f3f4f6; box-shadow:none;">
+                  <div class="avatar" style="background:#bae6fd;">DR</div>
+                  <div class="meta">
+                      <strong style="font-size:15px;">Dr. Ravi Sharma</strong>
+                      <div class="small">Cardiologist at City Hospital</div>
+                  </div>
+                  <div class="actions">
+                      <button 
+                          onclick="startVideoCall('room-ravi-123')" 
+                          style="background:#f97316; font-size:14px; padding:6px 12px;">
+                          Video Call
+                      </button>
+                      <button style="background:#059669; font-size:14px; padding:6px 12px;">Book</button>
+                  </div>
+              </div>
+
+              <div class="doctor card" style="padding:10px; border:1px solid #f3f4f6; box-shadow:none;">
+                  <div class="avatar" style="background:#c4b5fd;">DR</div>
+                  <div class="meta">
+                      <strong style="font-size:15px;">Dr. Priya Singh</strong>
+                      <div class="small">General Physician at Health Center</div>
+                  </div>
+                  <div class="actions">
+                      <button 
+                          onclick="startVideoCall('room-priya-456')" 
+                          style="background:#f97316; font-size:14px; padding:6px 12px;">
+                          Video Call
+                      </button>
+                      <button style="background:#059669; font-size:14px; padding:6px 12px;">Book</button>
+                  </div>
+              </div>
+              
+              <div class="doctor card" style="padding:10px; border:1px solid #f3f4f6; box-shadow:none;">
+                  <div class="avatar" style="background:#fecaca;">DR</div>
+                  <div class="meta">
+                      <strong style="font-size:15px;">Dr. Ali Khan</strong>
+                      <div class="small">Dermatologist, Private Practice</div>
+                  </div>
+                  <div class="actions">
+                      <button 
+                          onclick="startVideoCall('room-ali-789')" 
+                          style="background:#f97316; font-size:14px; padding:6px 12px;">
+                          Video Call
+                      </button>
+                      <button style="background:#059669; font-size:14px; padding:6px 12px;">Book</button>
+                  </div>
+              </div>
+
+          </div>
+      </div>
+
+
+      <aside class="card">
+        <h3 style="margin-top:0;">Book appointment</h3>
+        <label class="small">Patient name</label>
+        <input placeholder="Your full name" />
+        
+        <label class="small" style="margin-top:12px;">Contact (phone/email)</label>
+        <input placeholder="Phone or email" />
+
+        <label class="small" style="margin-top:12px;">Date & time</label>
+        <div style="display:flex; gap:8px;">
+            <input type="date" value="dd-mm-yyyy" style="flex:1;" />
+            <input type="time" style="flex:1;" />
+        </div>
+
+        <label class="small" style="margin-top:12px;">Notes (optional)</label>
+        <textarea rows="3" placeholder="Symptoms, concerns, etc."></textarea>
+        
+        <button style="margin-top:15px;">Confirm Booking</button>
+      </aside>
+    </section>
+  </main>
+
+  <footer>
+    <div class="small">WebRTC Demo built with Node.js and Socket.IO</div>
+  </footer>
+
+  <script src="/socket.io/socket.io.js"></script> 
+
+  <script>
+    // ======= Config =======
+    const STUN_SERVERS = [
+      { urls: 'stun:stun.l.google.com:19302' }
+      // NOTE: For real-world use, you must add TURN servers here!
+    ];
+
+    // ======= Elements =======
+    const callStatusEl = document.getElementById('callStatus');
+    const localVideo = document.getElementById('localVideo');
+    const remoteVideo = document.getElementById('remoteVideo');
+    const hangupBtn = document.getElementById('hangupBtn');
+    const videoCallContainer = document.getElementById('videoCallContainer');
+    const mainGrid = document.querySelector('.cols-3'); // The main doctor/booking grid
+
+    // ======= State =======
+    const socket = io();
+    let localStream = null;
+    let pc = null;
+    let currentRoomId = null; 
+
+    // ======= Helpers =======
+    async function getLocalMedia() {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        localVideo.srcObject = localStream;
+        return true;
+      } catch (err) {
+        console.error('getUserMedia error', err);
+        alert('Please allow camera/mic access and try again. WebRTC requires HTTPS or localhost.');
+        return false;
+      }
+    }
+
+    function makePeerConnection() {
+      pc = new RTCPeerConnection({ iceServers: STUN_SERVERS });
+
+      // send any ICE candidates to the other peer
+      pc.onicecandidate = (event) => {
+        if (event.candidate) {
+          socket.emit('signal', { roomId: currentRoomId, data: { type: 'ice', candidate: event.candidate } });
+        }
+      };
+
+      // when a remote track arrives, show it in remoteVideo
+      pc.ontrack = (event) => {
+        remoteVideo.srcObject = event.streams[0];
+        callStatusEl.textContent = 'Video Call: Connected';
+      };
+
+      // attach local tracks to the peer connection
+      if (localStream) {
+        for (const track of localStream.getTracks()) {
+          pc.addTrack(track, localStream);
+        }
+      }
+    }
+
+    function endCall() {
+        if (pc) {
+            pc.close();
+            pc = null;
+        }
+        if (localStream) {
+            localStream.getTracks().forEach(track => track.stop());
+            localStream = null;
+        }
+        localVideo.srcObject = null;
+        remoteVideo.srcObject = null;
+        currentRoomId = null;
+
+        // Restore UI
+        videoCallContainer.style.display = 'none';
+        mainGrid.style.display = 'grid';
+        callStatusEl.textContent = 'Video Call: Ended';
+    }
+
+
+    // ======= Function called by the Video Call button =======
+    async function startVideoCall(roomId) {
+        currentRoomId = roomId;
+
+        // 1. Hide the doctor list and show the video container
+        mainGrid.style.display = 'none';
+        videoCallContainer.style.display = 'block';
+        callStatusEl.textContent = `Video Call: Joining room ${currentRoomId}...`;
+
+        // 2. Get media access
+        const mediaAllowed = await getLocalMedia();
+        if (!mediaAllowed) {
+            endCall(); // Clean up if access is denied
+            return;
+        }
+
+        // 3. Connect to signaling server and join the room
+        socket.emit('join', currentRoomId);
+
+        // 4. Create peer connection
+        if (!pc) makePeerConnection();
+    }
+
+
+    // ======= Signaling handlers (WebRTC logic) =======
+    socket.on('connect', () => {
+      console.log('Connected to signaling server');
+    });
+
+    socket.on('peer-joined', async (peerId) => {
+      console.log('Peer joined', peerId);
+      if (!pc) {
+        makePeerConnection();
+      }
+      // Create offer (assuming first peer initiates call)
+      try {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        socket.emit('signal', { roomId: currentRoomId, data: { type: 'offer', sdp: offer } });
+        callStatusEl.textContent = 'Video Call: Waiting for Doctor to Answer...';
+      } catch (err) {
+        console.error('Failed to create/send offer', err);
+      }
+    });
+
+    socket.on('signal', async ({ from, data }) => {
+      // data.type can be 'offer' | 'answer' | 'ice'
+      if (!pc) makePeerConnection();
+
+      if (data.type === 'offer') {
+        console.log('Received offer');
+        // If an offer comes in, ensure local media is on to answer the call
+        await getLocalMedia(); 
+        mainGrid.style.display = 'none';
+        videoCallContainer.style.display = 'block';
+        callStatusEl.textContent = 'Incoming Call...';
+
+        try {
+          await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          socket.emit('signal', { roomId: currentRoomId, data: { type: 'answer', sdp: answer } });
+          callStatusEl.textContent = 'Video Call: Establishing Connection...';
+        } catch (err) {
+          console.error('Error handling offer', err);
+        }
+      } else if (data.type === 'answer') {
+        console.log('Received answer');
+        try {
+          await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+          callStatusEl.textContent = 'Video Call: Establishing Connection...';
+        } catch (err) {
+          console.error('Error setting remote description (answer)', err);
+        }
+      } else if (data.type === 'ice') {
+        try {
+          await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+        } catch (err) {
+          console.warn('Error adding received ice candidate', err);
+        }
+      }
+    });
+
+    socket.on('peer-left', (peerId) => {
+      console.log('Peer left', peerId);
+      alert('The other peer has left the call.');
+      endCall();
+    });
+
+    // ======= UI actions =======
+    hangupBtn.onclick = endCall;
+
+  </script>
+</body>
+</html>
